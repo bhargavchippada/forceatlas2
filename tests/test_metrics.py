@@ -330,3 +330,17 @@ class TestMetricsImportFallbacks:
         pos = {0: (0.0, 0.0), 1: (1.0, 0.0), 2: (0.5, 1.0)}
         s = stress(G, pos)
         assert s >= 0
+
+
+def test_dict_positions_with_two_digit_node_ids_keep_matrix_order():
+    # With an adjacency matrix, dict positions keyed by node id must be
+    # ordered numerically (0, 1, ..., 10), not lexicographically
+    # (0, 1, 10, 2, ...), which would permute the layout.
+    n = 11
+    G = np.zeros((n, n), dtype=float)
+    for i in range(n - 1):
+        G[i, i + 1] = G[i + 1, i] = 1
+    pos = {i: (float(i), 0.0) for i in range(n)}
+
+    assert stress(G, pos) == stress(G, [pos[i] for i in range(n)]) == 0.0
+    assert neighborhood_preservation(G, pos, k=2) == 1.0
