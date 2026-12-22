@@ -15,7 +15,14 @@ def _to_position_array(positions, node_list=None):
     """Convert positions (dict, list, or ndarray) to an (N, dim) array."""
     if isinstance(positions, dict):
         if node_list is None:
-            node_list = sorted(positions.keys(), key=str)
+            # Node ids must stay in their natural order so they line up with
+            # an adjacency matrix: sorting by str would put node 10 before
+            # node 2 and silently permute the layout. Only fall back to
+            # string order for mixed-type ids that cannot be compared.
+            try:
+                node_list = sorted(positions.keys())
+            except TypeError:
+                node_list = sorted(positions.keys(), key=str)
         return np.array([positions[n] for n in node_list], dtype=np.float64), node_list
     if isinstance(positions, list):
         return np.array(positions, dtype=np.float64), None
